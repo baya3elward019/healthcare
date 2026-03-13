@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام إدارة مرضى السكري</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF + html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- QRCode -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body data-page="index">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- HEADER -->
+  <header class="main-header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <img src="logo.png" alt="شعار" onerror="this.outerHTML='<div class=\'logo-placeholder\'>🏥</div>'">
+        <div class="header-title">
+          <h1>نظام إدارة مرضى السكري</h1>
+          <p>Diabetes Patient Management System</p>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-btn active">🏠 الرئيسية</a>
+        <a href="dashboard.html" class="nav-btn">
+          📊 لوحة التحكم
+          <span id="dashboardBadge" style="background:#e74c3c;color:white;border-radius:50%;width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;"></span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- WELCOME BANNER -->
+    <div style="background:linear-gradient(135deg,var(--primary-dark),var(--accent2));color:white;border-radius:var(--radius-lg);padding:24px 28px;margin-bottom:24px;display:flex;align-items:center;gap:20px;">
+      <div style="font-size:3rem;">🩺</div>
+      <div>
+        <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">مرحباً بك في نظام إدارة مرضى السكري</h2>
+        <p style="opacity:0.85;font-size:0.9rem;">أدر ملفات مرضاك، تتبع تحاليل HbA1c، واحصل على تقارير طبية احترافية</p>
+      </div>
+    </div>
+
+    <!-- ADD PATIENT FORM -->
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">➕</span>
+        إضافة مريض جديد
+      </div>
+      <form id="addPatientForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="name">اسم المريض <span style="color:red">*</span></label>
+            <input type="text" id="name" name="name" placeholder="الاسم الكامل للمريض" required>
+          </div>
+          <div class="form-group">
+            <label for="phone">رقم الهاتف 📞</label>
+            <input type="tel" id="phone" name="phone" placeholder="مثال: 0501234567" dir="ltr">
+          </div>
+          <div class="form-group">
+            <label for="age">العمر</label>
+            <input type="number" id="age" name="age" placeholder="بالسنوات" min="1" max="120">
+          </div>
+          <div class="form-group">
+            <label for="weight">الوزن (كغ)</label>
+            <input type="number" id="weight" name="weight" placeholder="بالكيلوغرام" min="1" max="300" step="0.1">
+          </div>
+          <div class="form-group">
+            <label for="treatment">نوع العلاج</label>
+            <select id="treatment" name="treatment">
+              <option value="">-- اختر نوع العلاج --</option>
+              <option>أدوية فموية</option>
+              <option>أنسولين</option>
+              <option>أدوية فموية + أنسولين</option>
+              <option>نظام غذائي فقط</option>
+              <option>مزيج من الأدوية</option>
+              <option>أخرى</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="diet">النظام الغذائي</label>
+            <input type="text" id="diet" name="diet" placeholder="مثال: حمية منخفضة الكربوهيدرات">
+          </div>
+          <div class="form-group full-width">
+            <label for="notes">ملاحظات</label>
+            <textarea id="notes" name="notes" placeholder="أي ملاحظات إضافية عن المريض..."></textarea>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary">➕ إضافة المريض</button>
+          <button type="reset" class="btn btn-outline">🔄 مسح</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SEARCH & PATIENT LIST -->
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">👥</span>
+        قائمة المرضى
+      </div>
+
+      <!-- Search -->
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍 بحث باسم المريض أو الملاحظات...">
+      </div>
+
+      <!-- Patient List -->
+      <div id="patientListContainer">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- EDIT PATIENT MODAL -->
+  <div id="editPatientModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeEditModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✏️ تعديل بيانات المريض</h3>
+        <button class="modal-close" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editPatientId">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>اسم المريض *</label>
+            <input type="text" id="editName" required>
+          </div>
+          <div class="form-group">
+            <label>رقم الهاتف 📞</label>
+            <input type="tel" id="editPhone" placeholder="مثال: 0921234567" dir="ltr" required>
+          </div>
+          <div class="form-group">
+            <label>العمر</label>
+            <input type="number" id="editAge" min="1" max="120">
+          </div>
+          <div class="form-group">
+            <label>الوزن (كغ)</label>
+            <input type="number" id="editWeight" min="1" max="300" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>نوع العلاج</label>
+            <select id="editTreatment">
+              <option value="">-- اختر --</option>
+              <option>أدوية فموية</option>
+              <option>أنسولين</option>
+              <option>أدوية فموية + أنسولين</option>
+              <option>نظام غذائي فقط</option>
+              <option>مزيج من الأدوية</option>
+              <option>أخرى</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>النظام الغذائي</label>
+            <input type="text" id="editDiet">
+          </div>
+          <div class="form-group full-width">
+            <label>ملاحظات</label>
+            <textarea id="editNotes"></textarea>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="saveEditPatient()">💾 حفظ التغييرات</button>
+          <button class="btn btn-outline" onclick="closeEditModal()">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

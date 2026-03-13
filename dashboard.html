@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم | نظام إدارة مرضى السكري</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body data-page="dashboard">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- HEADER -->
+  <header class="main-header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <img src="logo.png" alt="شعار" onerror="this.outerHTML='<div class=\'logo-placeholder\'>🏥</div>'">
+        <div class="header-title">
+          <h1>نظام إدارة مرضى السكري</h1>
+          <p>Diabetes Patient Management System</p>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <a href="index.html" class="nav-btn">🏠 الرئيسية</a>
+        <a href="dashboard.html" class="nav-btn active">
+          📊 لوحة التحكم
+          <span id="dashboardBadge" style="background:#e74c3c;color:white;border-radius:50%;width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;"></span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- PAGE TITLE -->
+    <div style="margin-bottom:22px;">
+      <h2 style="font-size:1.4rem;font-weight:800;color:var(--primary-dark);">📊 لوحة التحكم والإحصائيات</h2>
+      <p style="color:var(--text-muted);font-size:0.88rem;">نظرة عامة شاملة على حالات جميع المرضى</p>
+    </div>
+
+    <!-- STATS GRID -->
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-icon">👥</div>
+        <div class="stat-info">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">إجمالي المرضى</div>
+        </div>
+      </div>
+      <div class="stat-card improved">
+        <div class="stat-icon">📈</div>
+        <div class="stat-info">
+          <div class="stat-num" id="statImproved">0</div>
+          <div class="stat-label">حالات محسّنة</div>
+        </div>
+      </div>
+      <div class="stat-card worsened">
+        <div class="stat-icon">📉</div>
+        <div class="stat-info">
+          <div class="stat-num" id="statWorsened">0</div>
+          <div class="stat-label">حالات متدهورة</div>
+        </div>
+      </div>
+      <div class="stat-card stable">
+        <div class="stat-icon">🔵</div>
+        <div class="stat-info">
+          <div class="stat-num" id="statStable">0</div>
+          <div class="stat-label">حالات ثابتة / جديدة</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div id="dashboardAlerts"></div>
+
+    <!-- PATIENTS TABLE -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span><span class="icon">📋</span> قائمة المرضى التفصيلية</span>
+        <a href="index.html" class="btn btn-primary btn-sm">➕ إضافة مريض</a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم المريض</th>
+              <th>نوع العلاج</th>
+              <th>آخر HbA1c</th>
+              <th>الحالة</th>
+              <th>عدد التحاليل</th>
+              <th>الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="dashboardTableBody">
+            <tr><td colspan="7" class="text-center text-muted" style="padding:30px;">
+              <div class="spinner"></div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CHART OVERVIEW -->
+    <div class="card" id="overviewChartCard" style="display:none;">
+      <div class="card-title">
+        <span class="icon">📊</span>
+        توزيع حالات المرضى
+      </div>
+      <div style="max-width:360px;margin:0 auto;">
+        <div class="chart-container" style="height:240px;">
+          <canvas id="overviewChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFRESH -->
+    <div style="text-align:center;margin-top:10px;">
+      <button class="btn btn-outline" onclick="renderDashboard()">🔄 تحديث البيانات</button>
+    </div>
+
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // Override initDashboardPage to also draw overview chart
+    const _origInit = window.initDashboardPage;
+    function initDashboardPage() {
+      renderDashboard();
+      drawOverviewChart();
+    }
+
+    function drawOverviewChart() {
+      const stats = getDashboardStats();
+      if (stats.total === 0) return;
+
+      document.getElementById('overviewChartCard').style.display = 'block';
+
+      const canvas = document.getElementById('overviewChart');
+      if (window._overviewChart) window._overviewChart.destroy();
+
+      window._overviewChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['تحسن', 'تدهور', 'ثابت / جديد'],
+          datasets: [{
+            data: [stats.improved, stats.worsened, stats.stable + stats.newPt],
+            backgroundColor: ['#27ae60', '#e74c3c', '#8e44ad'],
+            borderWidth: 3,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { font: { family: 'Cairo, Arial', size: 13 }, padding: 16 }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
