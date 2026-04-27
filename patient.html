@@ -5,15 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ملف المريض | نظام إدارة مرضى السكري</title>
   <link rel="stylesheet" href="style.css">
-  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <!-- jsPDF + html2canvas -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <!-- QRCode -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 
-  <!-- Print styles -->
   <style>
     @media print {
       .no-print, .main-header, .nav-back, #addTestCard, #reportControls { display: none !important; }
@@ -25,7 +21,6 @@
 </head>
 <body data-page="patient">
 
-  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- HEADER -->
@@ -35,7 +30,7 @@
         <img src="logo.png" alt="شعار" onerror="this.outerHTML='<div class=\'logo-placeholder\'>🏥</div>'">
         <div class="header-title">
           <h1>نظام إدارة مرضى السكري</h1>
-          <p>Diabetes Patient Management System</p>
+          <p>Diabetes Patient Management System v2.0</p>
         </div>
       </div>
       <nav class="header-nav">
@@ -63,88 +58,87 @@
     <!-- TABS -->
     <div class="tabs no-print">
       <button class="tab-btn active" onclick="showTab('testsTab', this)">🔬 التحاليل</button>
-      <button class="tab-btn" onclick="showTab('chartTab', this)">📈 الرسم البياني</button>
-      <button class="tab-btn" onclick="showTab('analysisTab', this)">📊 التحليل والتوصيات</button>
+      <button class="tab-btn" onclick="showTab('chartTab', this)">📊 المخطط البياني</button>
+      <button class="tab-btn" onclick="showTab('analysisTab', this)">🤖 التحليل والتوصيات</button>
       <button class="tab-btn" onclick="showTab('reportTab', this)">📄 التقرير الطبي</button>
     </div>
 
     <!-- TAB: TESTS -->
     <div id="testsTab" class="tab-content">
+
       <!-- Tests Table -->
       <div class="card">
         <div class="card-title"><span class="icon">🔬</span> سجل التحاليل</div>
         <div id="testsTableWrap">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>التاريخ</th>
-                  <th>HbA1c %</th>
-                  <th>سكر الصيام</th>
-                  <th>سكر بعد الأكل</th>
-                  <th>ملاحظات</th>
-                  <th>حذف</th>
-                </tr>
-              </thead>
-              <tbody id="testsTableBody">
-                <tr><td colspan="7" class="text-center"><div class="spinner"></div></td></tr>
-              </tbody>
-            </table>
-          </div>
+          <div class="spinner"></div>
         </div>
       </div>
 
-      <!-- ADD TEST FORM -->
+      <!-- ADD TEST FORM - ENHANCED for multiple test types -->
       <div class="card" id="addTestCard">
         <div class="card-title"><span class="icon">➕</span> إضافة تحليل جديد</div>
         <form id="testForm" onsubmit="event.preventDefault()">
           <div class="form-grid">
+
+            <!-- نوع التحليل -->
+            <div class="form-group">
+              <label>نوع التحليل <span style="color:red">*</span></label>
+              <select id="testType" onchange="updateTestValueField()">
+                <option value="">-- اختر نوع التحليل --</option>
+                <option value="hba1c">HbA1c % (السكر التراكمي)</option>
+                <option value="fasting">سكر الصيام (mg/dL)</option>
+                <option value="postprandial">سكر بعد الأكل (mg/dL)</option>
+                <option value="kidney">وظائف الكلى - Creatinine (mg/dL)</option>
+                <option value="liver">وظائف الكبد - ALT (U/L)</option>
+                <option value="insulin_resistance">مقاومة الأنسولين - HOMA-IR</option>
+              </select>
+            </div>
+
+            <!-- تاريخ التحليل -->
             <div class="form-group">
               <label>تاريخ التحليل <span style="color:red">*</span></label>
               <input type="date" id="testDate" max="">
             </div>
+
+            <!-- القيمة -->
             <div class="form-group">
-              <label>قيمة HbA1c (%) <span style="color:red">*</span></label>
-              <input type="number" id="testHba1c" placeholder="مثال: 7.2" min="3" max="20" step="0.1">
+              <label>
+                القيمة <span style="color:red">*</span>
+                <span id="testValueUnit" style="color:var(--text-muted);font-weight:400;"></span>
+              </label>
+              <input type="number" id="testValue" placeholder="أدخل القيمة" step="0.01">
             </div>
-            <div class="form-group">
-              <label>سكر الصيام (mg/dL)</label>
-              <input type="number" id="testFasting" placeholder="مثال: 120" min="40" max="600">
-            </div>
-            <div class="form-group">
-              <label>سكر ما بعد الأكل (mg/dL)</label>
-              <input type="number" id="testPostprandial" placeholder="مثال: 160" min="40" max="800">
-            </div>
+
+            <!-- ملاحظات -->
             <div class="form-group full-width">
               <label>ملاحظات</label>
               <input type="text" id="testNotes" placeholder="ملاحظات اختيارية على هذا التحليل...">
             </div>
+
           </div>
-          <!-- HbA1c reference guide -->
-          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:12px 16px;margin-top:12px;font-size:0.82rem;">
-            <strong>دليل HbA1c:</strong>
-            <span style="color:var(--success);margin-right:12px;">● &lt;7% ممتاز</span>
-            <span style="color:var(--warning);margin-right:12px;">● 7-8% مقبول</span>
-            <span style="color:var(--danger);">● &gt;8% يحتاج تحسين</span>
+
+          <!-- Reference guide - updated dynamically -->
+          <div id="testReferenceGuide" style="background:var(--bg);border-radius:var(--radius-sm);padding:12px 16px;margin-top:12px;font-size:0.82rem;">
+            اختر نوع التحليل لعرض القيم المرجعية
           </div>
+
           <div class="btn-group" style="margin-top:14px;">
             <button type="button" class="btn btn-success" id="addTestBtn">💾 حفظ التحليل</button>
-            <button type="reset" class="btn btn-outline">🔄 مسح</button>
+            <button type="reset" class="btn btn-outline" onclick="document.getElementById('testReferenceGuide').textContent='اختر نوع التحليل لعرض القيم المرجعية'">🔄 مسح</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- TAB: CHART -->
+    <!-- TAB: CHART - Bar chart for multiple datasets -->
     <div id="chartTab" class="tab-content" style="display:none;">
       <div class="card">
-        <div class="card-title"><span class="icon">📈</span> منحنى HbA1c عبر الزمن</div>
-        <div class="chart-container">
+        <div class="card-title"><span class="icon">📊</span> مخطط التحاليل المتعدد عبر الزمن</div>
+        <div class="chart-container" style="height:320px;">
           <canvas id="hba1cChart"></canvas>
         </div>
         <div style="margin-top:10px;padding:10px 14px;background:var(--bg);border-radius:var(--radius-sm);font-size:0.82rem;">
-          <strong>ملاحظة:</strong> الخط المتقطع الأخضر يمثل الهدف العلاجي (7%). النقاط الخضراء: ضمن المستهدف | البرتقالية: تحت المراقبة | الحمراء: مرتفعة.
+          <strong>ملاحظة:</strong> يعرض هذا المخطط جميع أنواع التحاليل المسجلة للمريض. كل لون يمثل نوعاً مختلفاً من التحاليل.
         </div>
       </div>
     </div>
@@ -152,7 +146,7 @@
     <!-- TAB: ANALYSIS -->
     <div id="analysisTab" class="tab-content" style="display:none;">
       <div class="card">
-        <div class="card-title"><span class="icon">📊</span> التحليل الذكي والتوصيات</div>
+        <div class="card-title"><span class="icon">🤖</span> التحليل الذكي والتوصيات</div>
         <div id="analysisBox">
           <div class="spinner"></div>
         </div>
@@ -161,11 +155,11 @@
 
     <!-- TAB: REPORT -->
     <div id="reportTab" class="tab-content" style="display:none;">
-
-      <!-- Report Controls -->
       <div class="card no-print" id="reportControls">
-        <div class="card-title"><span class="icon">📄</span> التقرير الطبي الرسمي</div>
-        <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:16px;">اضغط على "إنشاء التقرير" لتوليد تقرير طبي احترافي يشمل جميع البيانات والتحاليل والتوصيات.</p>
+        <div class="card-title"><span class="icon">📄</span> التقرير الطبي الرسمي المحسّن</div>
+        <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:16px;">
+          التقرير يشمل: بيانات المريض الكاملة (الجنس، التدخين، الأدوية)، جميع أنواع التحاليل، التشخيص، الحالة، والتوصيات الذكية.
+        </p>
         <div class="btn-group">
           <button class="btn btn-primary" id="generateReportBtn">📋 إنشاء التقرير</button>
           <button class="btn btn-success" id="downloadPdfBtn" style="display:none;" onclick="downloadPDF(currentPatientId)">⬇️ تحميل PDF</button>
@@ -173,14 +167,12 @@
         </div>
       </div>
 
-      <!-- Report Content (hidden until generated) -->
       <div id="reportSection" style="display:none;">
         <div id="reportContent"></div>
       </div>
-
     </div>
 
-  </div><!-- /container -->
+  </div>
 
   <script src="script.js"></script>
   <script>
@@ -195,15 +187,15 @@
       document.getElementById(tabId).style.display = 'block';
       if (btn) btn.classList.add('active');
 
-      // If chart tab shown, re-render chart
+      // Re-render chart when chart tab shown
       if (tabId === 'chartTab' && currentPatientId) {
         const patient = DB.getPatient(currentPatientId);
         if (patient) renderPatientChart(patient);
       }
     }
 
-    // Wire up add test button
     document.addEventListener('DOMContentLoaded', function() {
+      // Wire up add test button
       const btn = document.getElementById('addTestBtn');
       if (btn) {
         btn.addEventListener('click', () => {

@@ -9,7 +9,6 @@
 </head>
 <body data-page="dashboard">
 
-  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- HEADER -->
@@ -19,7 +18,7 @@
         <img src="logo.png" alt="شعار" onerror="this.outerHTML='<div class=\'logo-placeholder\'>🏥</div>'">
         <div class="header-title">
           <h1>نظام إدارة مرضى السكري</h1>
-          <p>Diabetes Patient Management System</p>
+          <p>Diabetes Patient Management System v2.0</p>
         </div>
       </div>
       <nav class="header-nav">
@@ -37,7 +36,7 @@
     <!-- PAGE TITLE -->
     <div style="margin-bottom:22px;">
       <h2 style="font-size:1.4rem;font-weight:800;color:var(--primary-dark);">📊 لوحة التحكم والإحصائيات</h2>
-      <p style="color:var(--text-muted);font-size:0.88rem;">نظرة عامة شاملة على حالات جميع المرضى</p>
+      <p style="color:var(--text-muted);font-size:0.88rem;">نظرة عامة شاملة على حالات جميع المرضى مع تنبيهات المتابعة</p>
     </div>
 
     <!-- STATS GRID -->
@@ -75,11 +74,20 @@
     <!-- ALERTS -->
     <div id="dashboardAlerts"></div>
 
-    <!-- PATIENTS TABLE -->
+    <!-- PATIENTS TABLE with SEARCH -->
     <div class="card">
       <div class="card-title" style="justify-content:space-between;">
         <span><span class="icon">📋</span> قائمة المرضى التفصيلية</span>
         <a href="index.html" class="btn btn-primary btn-sm">➕ إضافة مريض</a>
+      </div>
+
+      <!-- SEARCH BAR (جديد) -->
+      <div class="search-bar" style="margin-bottom:16px;">
+        <input
+          type="text"
+          id="dashboardSearch"
+          placeholder="🔍 بحث باسم المريض أو رقم الملف..."
+        >
       </div>
 
       <div class="table-wrap">
@@ -90,13 +98,14 @@
               <th>اسم المريض</th>
               <th>نوع العلاج</th>
               <th>آخر HbA1c</th>
+              <th>التشخيص</th>
               <th>الحالة</th>
               <th>عدد التحاليل</th>
               <th>الإجراءات</th>
             </tr>
           </thead>
           <tbody id="dashboardTableBody">
-            <tr><td colspan="7" class="text-center text-muted" style="padding:30px;">
+            <tr><td colspan="8" class="text-center text-muted" style="padding:30px;">
               <div class="spinner"></div>
             </td></tr>
           </tbody>
@@ -104,7 +113,7 @@
       </div>
     </div>
 
-    <!-- CHART OVERVIEW -->
+    <!-- OVERVIEW CHART -->
     <div class="card" id="overviewChartCard" style="display:none;">
       <div class="card-title">
         <span class="icon">📊</span>
@@ -119,20 +128,14 @@
 
     <!-- REFRESH -->
     <div style="text-align:center;margin-top:10px;">
-      <button class="btn btn-outline" onclick="renderDashboard()">🔄 تحديث البيانات</button>
+      <button class="btn btn-outline" onclick="renderDashboard();drawOverviewChart();">🔄 تحديث البيانات</button>
     </div>
 
   </div>
 
   <script src="script.js"></script>
   <script>
-    // Override initDashboardPage to also draw overview chart
-    const _origInit = window.initDashboardPage;
-    function initDashboardPage() {
-      renderDashboard();
-      drawOverviewChart();
-    }
-
+    // Draw the doughnut overview chart
     function drawOverviewChart() {
       const stats = getDashboardStats();
       if (stats.total === 0) return;
@@ -165,6 +168,13 @@
         }
       });
     }
+
+    // Override initDashboardPage to also draw overview chart
+    const _origInitDashboard = window.initDashboardPage;
+    window.initDashboardPage = function() {
+      renderDashboard();
+      drawOverviewChart();
+    };
   </script>
 </body>
 </html>
